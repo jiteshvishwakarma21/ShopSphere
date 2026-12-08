@@ -76,3 +76,31 @@ def test_negative_stock_rejected(connection):
         connection.execute(
             "UPDATE inventory SET stock_quantity = -5 WHERE product_id = 1"
         )
+
+
+def test_transaction_rollback(connection):
+
+    connection.execute(
+        "INSERT INTO products VALUES (2, 'Keyboard', 1499)"
+    )
+    connection.execute(
+        "INSERT INTO inventory VALUES (2, 5)"
+    )
+
+    with pytest.raises(sqlite3.IntegrityError):
+        connection.execute(
+            "INSERT INTO inventory VALUES (999, 10)"
+        )
+
+    connection.rollback()
+
+    product = connection.execute(
+        "SELECT * FROM products WHERE product_id = 2"
+    ).fetchone()
+
+    inventory = connection.execute(
+        "SELECT * FROM inventory WHERE product_id = 2"
+    ).fetchone()
+
+    assert product is None
+    assert inventory is None

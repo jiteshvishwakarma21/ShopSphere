@@ -49,7 +49,7 @@ ShopSphere/
 
 Clone the repository:
 
-    git clone YOUR_GITHUB_REPOSITORY_URL
+    git clone https://github.com/jiteshvishwakarma21/ShopSphere.git
     cd ShopSphere
 
 Create virtual environment:
@@ -83,11 +83,37 @@ Import holiday records:
 
 Run tests:
 
-    pytest -v
+    python -m pytest -v
 
 Run code quality check:
 
-    flake8 src tests
+    python -m flake8 src tests
+
+## Analysis
+
+Run SQL and Pandas cross-validation:
+
+    python -m src.analysis
+
+ETL logs are stored in logs/etl.log.
+
+## ER Diagram
+
+The database contains these relationships:
+
+- Customers (1) to Orders (many).
+- Coupons (1) to Orders (many); coupon selection is optional.
+- Orders (1) to Order Items (many).
+- Products (1) to Order Items (many).
+- Products (1) to Inventory (1).
+
+## Normalization (1NF, 2NF and 3NF)
+
+- 1NF: Each column stores individual values, and each table has a primary key.
+- 2NF: Non-key attributes depend on the complete primary key. The tables use single-column primary keys.
+- 3NF: Non-key attributes depend on the key and not on other non-key attributes. Customer, product, order, coupon and inventory data are stored in separate tables.
+
+Order item unit_price preserves the historical price charged at the time of purchase.
 
 ## Database
 

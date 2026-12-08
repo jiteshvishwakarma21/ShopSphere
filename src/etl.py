@@ -54,22 +54,32 @@ def extract_data():
     random.shuffle(records)
 
     pd.DataFrame(records).to_csv(RAW_FILE, index=False)
+    logging.info("Extraction completed: %s raw records.", len(records))
     print(f"Extracted {len(records)} raw records.")
 
 
 def transform_data():
     df = pd.read_csv(RAW_FILE)
+    raw_count = len(df)
 
     # Standardise category names.
     df["category"] = df["category"].str.strip().str.title()
 
     # Remove duplicate SKUs.
     df = df.drop_duplicates(subset="sku", keep="first").copy()
+    logging.info(
+        "Transformation: %s duplicate records removed.",
+        raw_count - len(df)
+    )
 
     # Convert prices and replace missing values.
     df["price"] = pd.to_numeric(df["price"], errors="coerce")
+    missing_prices = df["price"].isna().sum()
     df["price"] = df["price"].fillna(
         df.groupby("category")["price"].transform("median")
+    )
+    logging.info(
+        "Transformation: %s missing prices handled.", missing_prices
     )
 
     # Convert dates.
@@ -102,6 +112,9 @@ def transform_data():
     df["created_date"] = df["created_date"].dt.strftime("%Y-%m-%d")
 
     df.to_csv(CLEAN_FILE, index=False)
+    logging.info(
+        "Transformation completed: %s clean records.", len(df)
+    )
 
     print(f"Cleaned records: {len(df)}")
     print("\nRecords by category:")
@@ -114,6 +127,7 @@ def load_data(df):
     connection = get_connection()
 
     try:
+        inserted_rows = 0
         # Add the new columns if they do not exist.
         columns = [
             row[1] for row in connection.execute(
@@ -149,6 +163,7 @@ def load_data(df):
             ))
 
             if cursor.rowcount:
+                inserted_rows += 1
                 connection.execute("""
                     INSERT INTO inventory
                     (product_id, stock_quantity)
@@ -156,7 +171,10 @@ def load_data(df):
                 """, (cursor.lastrowid,))
 
         connection.commit()
-        logging.info("ETL load completed successfully.")
+        logging.info(
+            "ETL load completed: %s new products inserted.",
+            inserted_rows
+        )
         print("Data loaded into SQLite successfully.")
 
     except Exception:
@@ -169,9 +187,15 @@ def load_data(df):
 
 
 def run_pipeline():
-    extract_data()
-    df = transform_data()
-    load_data(df)
+    logging.info("ETL pipeline started.")
+    try:
+        extract_data()
+        df = transform_data()
+        load_data(df)
+        logging.info("ETL pipeline completed successfully.")
+    except Exception:
+        logging.exception("ETL pipeline failed.")
+        raise
 
 
 if __name__ == "__main__":
