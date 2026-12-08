@@ -1,6 +1,7 @@
 
 import random
-from datetime import date
+from datetime import date, timedelta
+
 from faker import Faker
 
 from src.database import get_connection
@@ -26,25 +27,32 @@ def seed_data():
             "Home", "Sports"
         ]
 
-        for i in range(1000):
+        product_ids = []
+
+        # Generate 4,000 base products.
+        for i in range(4000):
             cursor.execute("""
                 INSERT INTO products
                 (sku, product_name, category, price)
                 VALUES (?, ?, ?, ?)
             """, (
-                f"SKU{i + 1:04d}",
+                f"SKU{i + 1:05d}",
                 fake.word().title(),
                 random.choice(categories),
                 round(random.uniform(100, 10000), 2)
             ))
 
+            product_id = cursor.lastrowid
+            product_ids.append(product_id)
+
             cursor.execute("""
                 INSERT INTO inventory
                 (product_id, stock_quantity)
                 VALUES (?, ?)
-            """, (i + 1, random.randint(0, 50)))
+            """, (product_id, random.randint(100, 250)))
 
-        for i in range(200):
+        # Generate 1,000 customers.
+        for i in range(1000):
             cursor.execute("""
                 INSERT INTO customers
                 (customer_name, email, city)
@@ -52,13 +60,11 @@ def seed_data():
             """, (
                 fake.name(),
                 f"customer{i + 1}@shopsphere.com",
-                "Delhi"
+                fake.city()
             ))
 
+        # Generate 10 coupons.
         for i in range(10):
-            start = date(2026, 1, 1)
-            end = date(2026, 12, 31)
-
             cursor.execute("""
                 INSERT INTO coupons
                 (coupon_code, discount_percent, start_date, end_date)
@@ -66,14 +72,18 @@ def seed_data():
             """, (
                 f"SALE{i + 1}",
                 random.choice([5, 10, 15, 20]),
-                start.isoformat(),
-                end.isoformat()
+                "2026-11-01",
+                "2026-11-30"
             ))
 
-        for i in range(1200):
-            product_id = random.randint(1, 1000)
-            customer_id = random.randint(1, 200)
-            quantity = random.randint(1, 8)
+        # Generate exactly 20,000 orders in November.
+        start_date = date(2026, 11, 1)
+        total_days = 30
+
+        for i in range(20000):
+            product_id = random.choice(product_ids)
+            customer_id = random.randint(1, 1000)
+            quantity = random.randint(1, 5)
 
             product = cursor.execute("""
                 SELECT price FROM products
@@ -85,14 +95,17 @@ def seed_data():
                 WHERE product_id = ?
             """, (product_id,)).fetchone()[0]
 
-            order_date = fake.date_between(
-                start_date="-11m",
-                end_date="today"
+            order_date = start_date + timedelta(
+                days=random.randint(0, total_days - 1)
             )
 
-            coupon_id = random.randint(1, 10)
+            coupon_id = random.choice(
+                [None, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+            )
 
-            status = "placed" if quantity <= stock else "rejected"
+            status = (
+                "placed" if quantity <= stock else "rejected"
+            )
 
             cursor.execute("""
                 INSERT INTO orders
@@ -107,13 +120,15 @@ def seed_data():
                 status
             ))
 
+            order_id = cursor.lastrowid
+
             cursor.execute("""
                 INSERT INTO order_items
                 (order_id, product_id, quantity,
                  unit_price, stock_at_attempt)
                 VALUES (?, ?, ?, ?, ?)
             """, (
-                i + 1,
+                order_id,
                 product_id,
                 quantity,
                 product[0],
@@ -128,7 +143,11 @@ def seed_data():
                 """, (quantity, product_id))
 
         connection.commit()
+
         print("Synthetic data generated successfully.")
+        print("Base products: 4000")
+        print("Customers: 1000")
+        print("Orders: 20000")
 
     except Exception:
         connection.rollback()

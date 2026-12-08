@@ -1,15 +1,10 @@
+# ShopSphere – E-commerce Order and Inventory Management System
 
-# ShopSphere - E-commerce Order and Inventory Management
+## 1. Project Overview
 
-## Project Overview
+ShopSphere is a Python-based e-commerce order and inventory management system developed using SQLite. It manages products, customers, orders, coupons and inventory while preventing overselling through database transactions.
 
-ShopSphere is a Python-based e-commerce order and
-inventory management system developed using SQLite.
-
-It manages products, customers, orders, coupons and
-inventory while preventing overselling.
-
-## Technologies Used
+## 2. Technologies Used
 
 - Python
 - SQLite
@@ -20,104 +15,96 @@ inventory while preventing overselling.
 - Flake8
 - Git
 
-## Features
+## 3. Main Features
 
 1. Product CRUD operations
 2. Customer and order management
 3. Inventory management
 4. Transaction-based stock control
 5. Overselling prevention
-6. Pandas ETL data cleaning
-7. Public holiday CSV integration
-8. SQL business analysis
-9. Database indexing
+6. Pandas-based ETL data cleaning
+7. Holiday data integration
+8. SQL business analytics
+9. Database indexing and query optimization
 10. Automated testing
 
-## Project Structure
+## 4. Dataset Scale
 
+| Entity | Records |
+|---|---:|
+| Products | 5,000 |
+| Customers | 1,000 |
+| Orders | 20,000 |
+| Order Items | 20,000 |
+| Inventory | 5,000 |
+| Coupons | 10 |
+| Holidays | 3 |
+
+The 20,000 synthetic orders cover November 1–30, 2026.
+
+## 5. Project Structure
+
+```text
 ShopSphere/
-    data/
-    src/
-    tests/
-    sql/
-    reports/
-    logs/
-    requirements.txt
-    README.md
+├── data/
+├── logs/
+├── reports/
+├── sql/
+├── src/
+├── tests/
+├── requirements.txt
+└── README.md
+```
 
-## Installation on macOS
+## 6. Installation
 
 Clone the repository:
 
-    git clone https://github.com/jiteshvishwakarma21/ShopSphere.git
-    cd ShopSphere
+```bash
+git clone https://github.com/jiteshvishwakarma21/ShopSphere.git
+cd ShopSphere
+```
 
-Create virtual environment:
+Create and activate a virtual environment:
 
-    python3 -m venv venv
-    source venv/bin/activate
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
 
 Install dependencies:
 
-    pip install -r requirements.txt
-
-Initialize database:
-
-    python -m src.database
+```bash
+pip install -r requirements.txt
+```
 
 Generate synthetic data:
 
-    python -m src.seed_data
+```bash
+python -m src.seed_data
+```
 
-Run application:
+Run the application:
 
-    python -m src.main
+```bash
+python -m src.main
+```
 
-Run ETL pipeline:
+Run the ETL pipeline:
 
-    python -m src.etl
+```bash
+python -m src.etl
+```
 
-Import holiday records:
+Run holiday data integration:
 
-    python -m src.holiday_api
+```bash
+python -m src.holiday_api
+```
 
-Run tests:
+## 7. Database Design
 
-    python -m pytest -v
-
-Run code quality check:
-
-    python -m flake8 src tests
-
-## Analysis
-
-Run SQL and Pandas cross-validation:
-
-    python -m src.analysis
-
-ETL logs are stored in logs/etl.log.
-
-## ER Diagram
-
-The database contains these relationships:
-
-- Customers (1) to Orders (many).
-- Coupons (1) to Orders (many); coupon selection is optional.
-- Orders (1) to Order Items (many).
-- Products (1) to Order Items (many).
-- Products (1) to Inventory (1).
-
-## Normalization (1NF, 2NF and 3NF)
-
-- 1NF: Each column stores individual values, and each table has a primary key.
-- 2NF: Non-key attributes depend on the complete primary key. The tables use single-column primary keys.
-- 3NF: Non-key attributes depend on the key and not on other non-key attributes. Customer, product, order, coupon and inventory data are stored in separate tables.
-
-Order item unit_price preserves the historical price charged at the time of purchase.
-
-## Database
-
-The project uses SQLite with seven tables:
+The database contains seven tables:
 
 - products
 - customers
@@ -127,20 +114,82 @@ The project uses SQLite with seven tables:
 - coupons
 - holidays
 
-## Testing
+Relationships:
 
-Automated tests cover product existence,
-stock reduction, overselling prevention and
-negative stock validation.
+- One customer can place many orders.
+- One coupon can be associated with many orders.
+- One order can contain many order items.
+- One product can appear in many order items.
+- Each product has one inventory record.
 
-## Data Source
+The ER diagram is available at `reports/ShopSphere_ER_Diagram.png`.
 
-Synthetic product, customer and order records
-are generated using Faker.
+## 8. Normalization (1NF, 2NF and 3NF)
 
-Holiday records use a local CSV fallback because
-the Nager.Date endpoint returned HTTP 204
-during development.
+- **1NF:** Each column stores atomic values, and each table has a primary key.
+- **2NF:** Non-key attributes depend on the complete primary key.
+- **3NF:** Non-key attributes depend on the key and not on other non-key attributes. Customer, product, order, coupon and inventory data are stored separately.
+
+The `unit_price` in order_items preserves the historical price charged at the time of purchase.
+
+## 9. ETL and Analytics
+
+The ETL pipeline extracts 1,100 raw product records, cleans them into 1,000 records and loads them into SQLite.
+
+The cleaning process handles duplicate records, missing prices, category standardization and derived columns.
+
+Run SQL and Pandas cross-validation:
+
+```bash
+python -m src.analysis
+```
+
+The verified SQL and Pandas category sales results match.
+
+## 10. Indexing and Query Optimization
+
+The project uses indexes on:
+
+- orders.order_date
+- orders.status
+- order_items.product_id
+- products.category
+
+The order-date query execution plan confirms the use of `idx_orders_date`.
+
+## 11. Testing
+
+Run automated tests:
+
+```bash
+python -m pytest -v
+```
+
+Five automated tests cover:
+
+- Product existence
+- Stock reduction
+- Overselling prevention
+- Negative stock validation
+- Transaction rollback
+
+Run code quality checks:
+
+```bash
+python -m flake8 src tests
+```
+
+## 12. Data Sources and Limitations
+
+Product, customer and order records are synthetic and generated using Faker.
+
+Holiday records use a local CSV fallback because the Nager.Date endpoint returned HTTP 204 during development.
+
+The generated November dataset contains no rejected orders. Overselling prevention is verified separately through automated tests.
+
+## 13. AI Tool Disclosure
+
+ChatGPT was used for project planning, troubleshooting, code suggestions, documentation and report preparation. The implementation was reviewed and tested by the student.
 
 ## Author
 
